@@ -20,9 +20,10 @@
   <path d="M0 282 C250 220 355 360 620 288 S1000 214 1200 268" fill="none" stroke="#343741" stroke-width="1"/>
   <path d="M0 302 C250 240 355 380 620 308 S1000 234 1200 288" fill="none" stroke="#343741" stroke-width="1"/>
 
-  <g transform="translate(58 58)">
-    <rect width="45" height="45" rx="13" fill="url(#accent)"/>
-    <path d="M12 12h8v4h-4v8h-4zm21 0h-8v4h4v8h4zM17 29h3v3h-3zm8 0h3v3h-3zm-6 4h9v3h-9z" fill="#111318"/>
+  <g transform="translate(58 58) scale(1.9)" fill="none" shape-rendering="crispEdges">
+    <path d="M4 1H8V3H4V1ZM3 2H4V4H3V2ZM2 3H4V9H2V3ZM1 9H4V11H1V9ZM2 11H4V18H2V11ZM3 17H4V19H3V17ZM4 18H8V20H4V18Z" fill="#FF5500"/>
+    <path d="M16 1H20V3H16V1ZM20 2H21V4H20V2ZM20 3H22V9H20V3ZM20 9H23V11H20V9ZM20 11H22V18H20V11ZM20 17H21V19H20V17ZM16 18H20V20H16V18Z" fill="#FF5500"/>
+    <path d="M8 6H10V8H8V6ZM14 6H16V8H14V6ZM8 12H9V14H8V12ZM15 12H16V14H15V12ZM9 13H10V15H9V13ZM14 13H15V15H14V13ZM10 14H14V16H10V14Z" fill="#F4F4F5"/>
   </g>
   <text x="118" y="82" fill="#a5a7b0" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="3">AI-AGENT SPENDING GUARDRAILS</text>
   <text x="58" y="151" fill="#f7f7f8" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="46" font-weight="750" letter-spacing="-1.7">AgentGuard</text>

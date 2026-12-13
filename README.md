@@ -5,6 +5,7 @@
 <br />
 
 <a href="#run-it-locally"><img src="https://img.shields.io/badge/Run_the_demo-FF5500?style=for-the-badge&logo=rocket&logoColor=white" alt="Run the demo" /></a>
+<a href="https://github.com/MADOUT20/AI-Agent-Firewall-Spend-Limit-Guardrails/actions/workflows/ci.yml"><img src="https://github.com/MADOUT20/AI-Agent-Firewall-Spend-Limit-Guardrails/actions/workflows/ci.yml/badge.svg?branch=main" alt="AgentGuard CI status" /></a>
 <a href="#current-integration-status"><img src="https://img.shields.io/badge/Wallet_status-not_connected-596273?style=for-the-badge&logo=ethereum&logoColor=white" alt="Wallet not connected" /></a>
 <a href="./rest%20of%20the%20digital%20work.txt"><img src="https://img.shields.io/badge/Teammate_handoff-read-6D5BCE?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Read the teammate handoff" /></a>
 

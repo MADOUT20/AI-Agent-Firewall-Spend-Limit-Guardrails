@@ -47,12 +47,7 @@ contract AgentGuardVault {
 
     mapping(uint256 => PendingTx) public pendingTransactions;
 
-    event PolicyUpdated(
-        uint256 perTxCap,
-        uint256 dailyLimit,
-        uint16 velocityLimit,
-        bool strictAllowlist
-    );
+    event PolicyUpdated(uint256 perTxCap, uint256 dailyLimit, uint16 velocityLimit, bool strictAllowlist);
     event PauseUpdated(bool paused);
     event AllowlistUpdated(address indexed destination, bool enabled);
     event AgentUpdated(address indexed agent);
@@ -77,11 +72,12 @@ contract AgentGuardVault {
         uint256 initialDailyLimit,
         uint16 initialVelocityLimit
     ) {
-        if (tokenAddress == address(0) || agentAddress == address(0)) revert InvalidAddress();
-        if (
-            initialPerTxCap == 0 || initialDailyLimit == 0
-                || initialVelocityLimit > MAX_VELOCITY_LIMIT
-        ) revert InvalidPolicy();
+        if (tokenAddress == address(0) || agentAddress == address(0)) {
+            revert InvalidAddress();
+        }
+        if (initialPerTxCap == 0 || initialDailyLimit == 0 || initialVelocityLimit > MAX_VELOCITY_LIMIT) {
+            revert InvalidPolicy();
+        }
 
         owner = msg.sender;
         agent = agentAddress;
@@ -105,16 +101,11 @@ contract AgentGuardVault {
         emit PauseUpdated(paused);
     }
 
-    function setPolicy(
-        uint256 newPerTxCap,
-        uint256 newDailyLimit,
-        uint16 newVelocityLimit,
-        bool newStrictAllowlist
-    ) external onlyOwner {
-        if (
-            newPerTxCap == 0 || newDailyLimit == 0
-                || newVelocityLimit > MAX_VELOCITY_LIMIT
-        ) revert InvalidPolicy();
+    function setPolicy(uint256 newPerTxCap, uint256 newDailyLimit, uint16 newVelocityLimit, bool newStrictAllowlist)
+        external
+        onlyOwner
+    {
+        if (newPerTxCap == 0 || newDailyLimit == 0 || newVelocityLimit > MAX_VELOCITY_LIMIT) revert InvalidPolicy();
         perTxCap = newPerTxCap;
         dailyLimit = newDailyLimit;
         velocityLimit = newVelocityLimit;
@@ -150,8 +141,7 @@ contract AgentGuardVault {
 
         txId = nextTxId++;
         if (amount > perTxCap) {
-            pendingTransactions[txId] =
-                PendingTx({destination: destination, amount: amount, exists: true});
+            pendingTransactions[txId] = PendingTx({destination: destination, amount: amount, exists: true});
             emit AgentTxPending(txId, destination, amount);
             return (txId, true);
         }
@@ -198,10 +188,7 @@ contract AgentGuardVault {
         uint64 nowTimestamp = uint64(block.timestamp);
         uint64 cutoff = nowTimestamp > WINDOW ? nowTimestamp - uint64(WINDOW) : 0;
 
-        while (
-            recentCount > 0
-                && recentTimestamps[recentHead] <= cutoff
-        ) {
+        while (recentCount > 0 && recentTimestamps[recentHead] <= cutoff) {
             recentTimestamps[recentHead] = 0;
             recentHead = uint16((uint256(recentHead) + 1) % MAX_VELOCITY_LIMIT);
             recentCount--;

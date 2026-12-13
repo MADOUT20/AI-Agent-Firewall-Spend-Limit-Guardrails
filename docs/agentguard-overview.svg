@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title description">
+  <title id="title">AgentGuard Protocol Firewall</title>
+  <desc id="description">A dark, orange-accented AgentGuard architecture banner showing the dashboard, API, database schema, and not-yet-connected wallet integration.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111318"/>
+      <stop offset="1" stop-color="#20222a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7a32"/>
+      <stop offset="1" stop-color="#ff4f00"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#background)"/>
+  <circle cx="1050" cy="50" r="115" fill="#ff5500" opacity=".16" filter="url(#glow)"/>
+  <circle cx="90" cy="325" r="90" fill="#7b61ff" opacity=".12" filter="url(#glow)"/>
+  <path d="M0 282 C250 220 355 360 620 288 S1000 214 1200 268" fill="none" stroke="#343741" stroke-width="1"/>
+  <path d="M0 302 C250 240 355 380 620 308 S1000 234 1200 288" fill="none" stroke="#343741" stroke-width="1"/>
+
+  <g transform="translate(58 58)">
+    <rect width="45" height="45" rx="13" fill="url(#accent)"/>
+    <path d="M12 12h8v4h-4v8h-4zm21 0h-8v4h4v8h4zM17 29h3v3h-3zm8 0h3v3h-3zm-6 4h9v3h-9z" fill="#111318"/>
+  </g>
+  <text x="118" y="82" fill="#a5a7b0" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="3">AI-AGENT SPENDING GUARDRAILS</text>
+  <text x="58" y="151" fill="#f7f7f8" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="46" font-weight="750" letter-spacing="-1.7">AgentGuard</text>
+  <text x="60" y="185" fill="#b4b6c0" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="17">A firewall dashboard for agent payment flows</text>
+
+  <g transform="translate(60 220)">
+    <rect width="171" height="34" rx="17" fill="#ff5500" fill-opacity=".16" stroke="#ff6a22" stroke-opacity=".55"/>
+    <circle cx="18" cy="17" r="4" fill="#ff7433"/>
+    <text x="31" y="21" fill="#ffc19e" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="650">WALLET UNCONNECTED</text>
+  </g>
+  <text x="60" y="294" fill="#888b96" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="12">React  ·  FastAPI  ·  SQLAlchemy  ·  Solidity</text>
+
+  <g transform="translate(642 78)">
+    <rect width="145" height="68" rx="14" fill="#17191f" stroke="#424550"/>
+    <rect x="14" y="15" width="25" height="25" rx="7" fill="#ff5500" fill-opacity=".2"/>
+    <path d="M21 22h11v2H21zm0 5h11v2H21zm0 5h7v2h-7z" fill="#ff8a52"/>
+    <text x="48" y="29" fill="#f2f2f4" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="650">Dashboard</text>
+    <text x="48" y="47" fill="#888b96" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10">React · Vite</text>
+  </g>
+  <g transform="translate(825 78)">
+    <rect width="145" height="68" rx="14" fill="#17191f" stroke="#424550"/>
+    <rect x="14" y="15" width="25" height="25" rx="7" fill="#6d5bce" fill-opacity=".22"/>
+    <path d="M20 22h13v2H20zm0 5h13v2H20zm0 5h9v2h-9z" fill="#a99bff"/>
+    <text x="48" y="29" fill="#f2f2f4" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="650">API scaffold</text>
+    <text x="48" y="47" fill="#888b96" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10">FastAPI · Pydantic</text>
+  </g>
+  <g transform="translate(1008 78)">
+    <rect width="145" height="68" rx="14" fill="#17191f" stroke="#424550"/>
+    <rect x="14" y="15" width="25" height="25" rx="7" fill="#338b68" fill-opacity=".22"/>
+    <ellipse cx="26.5" cy="22" rx="7" ry="3" fill="none" stroke="#68d5a5" stroke-width="1.5"/>
+    <path d="M19.5 22v10c0 1.7 3.1 3 7 3s7-1.3 7-3V22M19.5 27c0 1.7 3.1 3 7 3s7-1.3 7-3" fill="none" stroke="#68d5a5" stroke-width="1.5"/>
+    <text x="48" y="29" fill="#f2f2f4" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="650">DB schema</text>
+    <text x="48" y="47" fill="#888b96" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10">SQLite · PostgreSQL-ready</text>
+  </g>
+  <path d="M787 112h38m145 0h38" stroke="#656875" stroke-width="2"/>
+  <path d="m818 107 7 5-7 5m145-10 7 5-7 5" fill="none" stroke="#656875" stroke-width="2"/>
+
+  <path d="M715 146v50h292v-50" fill="none" stroke="#4a4d58" stroke-width="1.5" stroke-dasharray="5 6"/>
+  <path d="M715 196h-20" stroke="#4a4d58" stroke-width="1.5" stroke-dasharray="5 6"/>
+  <path d="m700 191-6 5 6 5" fill="none" stroke="#4a4d58" stroke-width="1.5"/>
+  <g transform="translate(642 214)">
+    <rect width="511" height="74" rx="16" fill="#17191f" stroke="#ff7839" stroke-opacity=".45"/>
+    <circle cx="39" cy="37" r="18" fill="#ff5500" fill-opacity=".15"/>
+    <path d="M39 25l11 5v8c0 8-7 12-11 14-4-2-11-6-11-14v-8zm0 5-6 3v5c0 4 3 7 6 9 3-2 6-5 6-9v-5z" fill="#ff8a52"/>
+    <text x="72" y="33" fill="#f2f2f4" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Wallet + vault integration</text>
+    <text x="72" y="53" fill="#a2a4ae" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11">Reserved for the integration teammate · no live signing yet</text>
+    <rect x="416" y="25" width="76" height="24" rx="12" fill="#ff5500" fill-opacity=".16"/>
+    <text x="454" y="41" text-anchor="middle" fill="#ffab7b" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="700">NEXT STEP</text>
+  </g>
+</svg>

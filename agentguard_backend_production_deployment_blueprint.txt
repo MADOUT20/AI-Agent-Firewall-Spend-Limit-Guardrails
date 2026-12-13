@@ -1,0 +1,208 @@
+================================================================================
+AGENTGUARD — COMPLETE BACKEND & PRODUCTION DEPLOYMENT BLUEPRINT
+================================================================================
+Mapped 1:1 to: agentguard_protocol_firewall.tsx
+Target Environment: Local Hackathon Demo (Anvil) -> Production Deployment (Base Sepolia / Mainnet)
+
+--------------------------------------------------------------------------------
+1. EXACT BACKEND & SMART CONTRACT FOLDER STRUCTURE
+--------------------------------------------------------------------------------
+agentguard/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml              # CI/CD pipeline (Solidity tests, Python lint, deploy)
+├── contracts/                      # Foundry Solidity Project
+│   ├── src/
+│   │   └── AgentGuardVault.sol     # Core ~95-line firewall smart contract
+│   ├── test/
+│   │   └── AgentGuardVault.t.sol   # Automated unit tests for caps, velocity & pause
+│   ├── script/
+│   │   └── Deploy.s.sol            # Deployment script (outputs contract address)
+│   └── foundry.toml
+│
+└── backend/                        # Python FastAPI + Web3 + AI + DB Layer
+    ├── .env                        # Dedicated slot for Wallet Keys, RPC, DB & LLM keys
+    ├── Dockerfile                  # Production container image for FastAPI
+    ├── requirements.txt
+    └── app/
+        ├── main.py                 # FastAPI app, CORS, startup chain sync & routes
+        ├── config.py               # Loads .env & compiled contract ABI
+        ├── models.py               # Pydantic schemas matching your React UI state
+        ├── database.py             # SQLAlchemy / SQLite (local) & PostgreSQL (prod)
+        ├── db_models.py            # ORM tables for Audit Logs, Allowlist & Metrics
+        ├── wallet_signer.py        # Isolated Wallet / Session-Key signing module
+        ├── blockchain.py           # Web3.py contract reader/writer & revert parser
+        └── agent.py                # AI Agent (OCI GenAI / Gemini) + tool calling
+
+--------------------------------------------------------------------------------
+2. DEDICATED WALLET, DATABASE & CREDENTIALS SLOT (.env)
+--------------------------------------------------------------------------------
+Keep all keys isolated in .env and wallet_signer.py so you can develop locally with
+zero-cost Anvil keys now and swap in real testnet/production keys later without
+rewriting business logic.
+
+# --- BLOCKCHAIN & RPC SLOT ---
+RPC_URL=http://127.0.0.1:8545                  # Prod: https://sepolia.base.org
+CHAIN_ID=31337                                 # Prod: 84532 (Base Sepolia)
+VAULT_CONTRACT_ADDRESS=0x0000000000000000000000000000000000000000
+
+# --- WALLET / KEYPAIR SLOT (Dedicated space for digital wallet credentials) ---
+OWNER_ADDRESS=0x...                            # Admin wallet (sets caps, allowlist, pause)
+OWNER_PRIVATE_KEY=0x...                        # Prod: Move to AWS KMS / GCP Secret Manager
+AGENT_ADDRESS=0x...                            # Restricted AI session key address
+AGENT_PRIVATE_KEY=0x...                        # Can ONLY call executeAgentTx()
+
+# --- DATABASE SLOT ---
+DATABASE_URL=sqlite:///./agentguard.db         # Prod: postgresql+asyncpg://user:pass@host/db
+
+# --- AI MODEL SLOT (OCI GenAI or Gemini) ---
+LLM_PROVIDER=oci                               # 'oci' | 'gemini' | 'mock'
+OCI_CONFIG_PROFILE=DEFAULT
+OCI_COMPARTMENT_ID=ocid1.compartment...
+GEMINI_API_KEY=
+
+# --- SECURITY & CORS ---
+FRONTEND_ORIGIN=http://localhost:5173          # Prod: https://agentguard.yourdomain.com
+ADMIN_API_SECRET=change-me-in-production
+
+--------------------------------------------------------------------------------
+3. SMART CONTRACT SPECIFICATION (AgentGuardVault.sol)
+--------------------------------------------------------------------------------
+Maps directly to every control and telemetry counter in your React UI:
+
+- vaultBalance (uint256, 6 decimals): Protected USDC balance (e.g., $2,450.00).
+- vaultPaused (bool) + setPaused(bool): Controlled by "Pause All Agents" button;
+  reverts immediately with VaultPaused() if true.
+- perTxCap (uint256): Controlled by $25 / $50 / $100 segmented control. If
+  amount > perTxCap (and all other checks pass), queues transaction as PENDING
+  for operator co-sign instead of instant release.
+- dailyLimit & dailySpent (uint256): Controlled by $150 / $300 / $500 segmented
+  control. Resets every (block.timestamp / 1 days); reverts with ExceedsDailyLimit().
+- velocityLimit (uint256) & recentTimestamps (uint256[]): Controlled by 3/min,
+  6/min, or Off (0). Counts calls within (block.timestamp - 60); reverts with
+  VelocityExceeded() when loop threshold is breached.
+- strictAllowlist (bool): Controlled by "Strict Allowlist" vs "Open". When true,
+  reverts with DestinationNotAllowlisted() if allowlist[to] == false.
+- allowlist (mapping(address => bool)) + setAllowlist(address, bool): Controlled
+  by the Allowlist drawer toggles and Add Destination form.
+- resolvePendingTx(uint256 txId, bool approve): Owner-only function called by
+  the inline Approve / Decline buttons on PENDING activity rows.
+
+--------------------------------------------------------------------------------
+4. FASTAPI ENDPOINTS CONTRACT (app/main.py)
+--------------------------------------------------------------------------------
+1. GET /api/state
+   Hydrates the entire React dashboard on load and after every state mutation:
+   Returns vaultPaused, vaultBalance, dailySpent, blockedToday, recentBurstCount,
+   policy { perTxCap, dailyLimit, velocityLimit, allowlistMode }, allowlist[],
+   and activities[].
+
+2. PATCH /api/policy
+   Body: { perTxCap?, dailyLimit?, velocityLimit?, allowlistMode?, vaultPaused? }
+   Signs on-chain policy update with OWNER_PRIVATE_KEY and returns updated state.
+
+3. POST /api/allowlist  &  PATCH /api/allowlist/{address}
+   Adds a new trusted destination { name, address, category } or toggles { enabled }.
+   Calls setAllowlist(address, enabled) on-chain as Owner and stores metadata in DB.
+
+4. POST /api/sandbox/execute
+   Body: { title, destinationName, targetAddress, amount, customCalldata? }
+   Triggered by your 4 Sandbox cards (Standard Settlement, Over-Cap Request,
+   4x Loop Burst, Prompt Injection Sweep). Signs executeAgentTx() with
+   AGENT_PRIVATE_KEY, measures evaluation latency in ms, parses EVM receipt or
+   revert error (ALLOWED / PENDING / BLOCKED), stores hex calldata in DB, and
+   returns the new activity item + toast payload.
+
+5. POST /api/agent/prompt
+   Body: { prompt: string }
+   Sends a natural-language task (or prompt injection attack) to OCI GenAI / Gemini
+   equipped with execute_payment(recipient, amount, reason), routing the LLM's
+   tool call straight through executeAgentTx().
+
+6. POST /api/transactions/{tx_id}/resolve
+   Body: { approve: bool }
+   Triggered by Approve / Decline on PENDING rows; calls resolvePendingTx() as Owner.
+
+7. GET /api/export?format=json|csv
+   Generates the downloadable audit trail & policy snapshot matching your UI's
+   "Export Logs" dropdown.
+
+--------------------------------------------------------------------------------
+5. DATABASE ARCHITECTURE (SQLite for Hackathon -> PostgreSQL for Production)
+--------------------------------------------------------------------------------
+While the Smart Contract is the source of truth for funds and hard rules, a
+relational database is required for fast UI queries, human-readable merchant names,
+calldata storage, latency metrics, and CSV/JSON exports without scanning raw blocks.
+
+Table 1: allowlist_destinations
+- id (PK, UUID/String)
+- name (String)             -> e.g., "OpenAI API Settlement"
+- address (String, Indexed) -> e.g., "0x8A21f94C2e180b7D91a3C4E09b2F1844C0"
+- category (String)         -> e.g., "Inference API", "Custom"
+- enabled (Boolean)
+- created_at (DateTime)
+
+Table 2: firewall_activities
+- id (PK, String)           -> e.g., "tx-1733824800-101"
+- onchain_tx_hash (String, Nullable)
+- timestamp (DateTime, Indexed)
+- title (String)
+- destination_name (String)
+- target_address (String)
+- amount (Numeric(12, 2))
+- status (Enum: ALLOWED | PENDING | BLOCKED)
+- rule_evaluated (String)
+- calldata (Text)           -> Full 0x hex payload for "Copy Hex" inspection
+- latency_ms (Integer)      -> Pre-flight hook evaluation time (e.g., 11)
+
+Table 3: daily_metrics
+- date_key (PK, Date)       -> UTC day key (YYYY-MM-DD)
+- blocked_today (Numeric(12, 2))
+
+Local Tip: Use SQLite (sqlite:///./agentguard.db) during the hackathon so zero
+database setup is needed. In production, change DATABASE_URL to PostgreSQL
+(Supabase, Neon, or RDS) with Alembic migrations.
+
+--------------------------------------------------------------------------------
+6. CI/CD PIPELINE (.github/workflows/deploy.yml)
+--------------------------------------------------------------------------------
+Every git push to `main` automatically runs three stages before deploying:
+
+Stage 1: Smart Contract Verification (Foundry)
+- Checkout repo & install Foundry toolchain
+- Run `forge fmt --check` (code formatting)
+- Run `forge test -vvv` (verifies maxPerTx, dailyLimit, velocityLimit, allowlist,
+  and vaultPaused revert edge cases)
+
+Stage 2: Backend Linting & API Integration Tests (Python)
+- Setup Python 3.11 & install `requirements.txt`
+- Run `ruff check .` (static linting)
+- Spin up headless `anvil` in background, deploy contract, and run `pytest`
+  against all 7 FastAPI routes
+
+Stage 3: Automated Build & Deploy
+- Frontend (React/Vite): Auto-deploys static bundle to Vercel or Cloudflare Pages
+- Backend (FastAPI): Builds Docker image, pushes to container registry, and
+  deploys to Railway, Render, or AWS ECS/Cloud Run with zero downtime
+
+--------------------------------------------------------------------------------
+7. FULL PRODUCTION DEPLOYMENT CHECKLIST (BEYOND HACKATHON)
+--------------------------------------------------------------------------------
+1. Hosting & Infrastructure:
+   - Frontend: Vercel / Cloudflare Pages (HTTPS, global CDN, VITE_API_URL env var)
+   - Backend API: Railway / Render / Fly.io (Dockerized Uvicorn + Gunicorn workers)
+   - Managed RPC Provider: Alchemy or QuickNode (Base Sepolia / Base Mainnet)
+   - Managed Database: Neon or Supabase (PostgreSQL with daily automated backups)
+
+2. Production Security Hardening:
+   - Key Management (KMS): Never store raw OWNER_PRIVATE_KEY in plain text on a
+     live server; use AWS KMS, GCP Cloud KMS, or Turnkey/Privy enclave signing.
+   - Authentication: Protect PATCH /api/policy, POST /api/allowlist, and
+     POST /api/transactions/{id}/resolve behind Admin JWT / OAuth or SIWE
+     (Sign-In With Ethereum) so unauthorized visitors cannot unpause the vault.
+   - Rate Limiting & Replay Protection: Add SlowAPI / Redis rate limiting on
+     /api/agent/prompt and nonce locking in wallet_signer.py to prevent nonce
+     collisions when burst calls fire simultaneously.
+   - Observability & Alerts: Wire Sentry for FastAPI exceptions and a webhook
+     (Slack/Telegram) triggered whenever a BLOCKED or VaultPaused event fires.
+================================================================================

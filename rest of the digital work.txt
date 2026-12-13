@@ -1,0 +1,161 @@
+AGENTGUARD - REMAINING DIGITAL WORK HANDOFF
+==========================================
+
+Purpose
+-------
+This note hands the wallet, chain, database-operation, and deployment work to
+the teammate responsible for the digital integration. The current repository
+contains the UI, database table definitions, an API scaffold, a Solidity
+contract, and container/CI scaffolding. It is not a live wallet-connected
+product.
+
+Current status - read before integrating
+----------------------------------------
+- The backend defaults to CHAIN_MODE=unconfigured.
+- Startup creates database tables only. It does not insert example vendors,
+  balances, policy values, or activity records.
+- The ignored local SQLite database previously contained generated sample
+  records. It has been cleared from this workspace; do not restore those rows.
+- GET /api/state returns empty lists and null for values that require an
+  initialized wallet/contract.
+- Wallet-dependent write endpoints return HTTP 503 with an explicit
+  integration-pending message. They must not be changed to return success
+  until the corresponding wallet/contract operation has really completed.
+- backend/app/wallet_signer.py and backend/app/blockchain.py are integration
+  placeholders. They do not sign, submit, or confirm transactions.
+- The Gemini/mock payment agent is not part of this handoff's working path.
+- The dashboard contains no seeded wallet addresses or payment history. Its
+  wallet and policy controls remain unavailable until real integration data
+  and operations are supplied.
+- The backend Dockerfile builds the API container, but no production registry
+  or hosting deployment is configured.
+
+Database structure already defined
+----------------------------------
+SQLAlchemy models are in backend/app/db_models.py. Tables are created by
+backend/app/database.py without sample rows.
+
+1. policy_settings
+   - id: integer primary key
+   - per_tx_cap: numeric(12,2)
+   - daily_limit: numeric(12,2)
+   - velocity_limit: integer
+   - allowlist_mode: string
+   - Create a row only after the policy has been read from or written to the
+     authoritative vault contract. Do not pre-populate example limits.
+
+2. vault_state
+   - id: integer primary key
+   - balance: numeric(12,2)
+   - paused: boolean
+   - Treat these as a chain snapshot, not an independent source of truth.
+     Store/update only after a successful RPC read or confirmed transaction.
+
+3. allowlist_destinations
+   - id: string primary key
+   - name: human-readable destination metadata
+   - address: indexed unique EVM address
+   - category: destination category
+   - enabled: boolean
+   - created_at: timestamp
+   - Contract allowlist state is authoritative. Persist metadata only after
+     the matching chain operation is confirmed, or clearly track a pending
+     operation separately.
+
+4. firewall_activities
+   - id: string primary key
+   - onchain_tx_hash: nullable transaction hash
+   - timestamp: indexed timestamp
+   - title, destination_name, target_address
+   - amount: numeric(12,2)
+   - status: ALLOWED, PENDING, or BLOCKED
+   - rule_evaluated: decision explanation
+   - calldata: transaction calldata
+   - latency_ms: measured evaluation latency
+   - agent_prompt: originating user/agent prompt
+   - Record ALLOWED only after verifying the transaction receipt. Preserve
+     blocked requests as off-chain decisions; do not invent a transaction hash.
+
+5. daily_metrics
+   - date_key: primary-key UTC date
+   - blocked_today: numeric(12,2)
+   - Derive/update from actual recorded decisions and define the UTC-day reset
+     behavior consistently with the contract.
+
+6. recent_requests
+   - id: auto-increment primary key
+   - requested_at: indexed timestamp
+   - Used for velocity measurements. Define cleanup/retention for production.
+
+Database setup and ownership
+----------------------------
+- Local default: SQLite at backend/agentguard.db.
+- PostgreSQL URLs are normalized to the synchronous psycopg driver by the
+  current database engine helper. Configure a real managed database URL only
+  in a private environment file or deployment secret.
+- Tables currently use SQLAlchemy create_all. Add Alembic migrations before
+  deploying schema changes to a shared/production database.
+- Define retention, backup, restore, and access policies for audit records.
+- Never commit .env files, private keys, API keys, database passwords, or real
+  user/payment data.
+
+Wallet and smart-contract integration checklist
+-----------------------------------------------
+1. Confirm the deployment network, chain ID, token address/decimals, vault
+   address, contract ABI, owner, and restricted agent/session-key addresses.
+2. Deploy and verify AgentGuardVault.sol using a test wallet and test tokens
+   first. Run the Foundry test suite; do not treat Solidity compilation alone
+   as proof of contract behavior.
+3. Implement read-only RPC calls for token balance, pause state, policy,
+   allowlist, pending requests, and recent on-chain events.
+4. Implement OWNER and AGENT signing with a managed signer/KMS or a narrowly
+   scoped session key. Do not put private keys in browser code, source control,
+   logs, container images, or ordinary production environment variables.
+5. Serialize nonce allocation and transaction submission. Check chain ID,
+   destination, amount, token decimals, policy, and recipient before signing.
+6. Wait for receipts and verify status, emitted events, contract address,
+   transaction hash, and confirmation depth before returning success to the UI
+   or writing an ALLOWED record.
+7. Map contract custom errors/reverts to BLOCKED or an explicit failed result.
+   Never report a reverted or unconfirmed transaction as paid.
+8. Implement pending approval/decline through the owner account and update the
+   database only after the corresponding contract outcome is confirmed.
+9. Add authentication (prefer a proper user/session scheme or SIWE), request
+   rate limits, nonce protection, audit logging, and alerting before exposure.
+10. Add integration tests against a local Anvil chain, deploy the contract in
+    test setup, and exercise each API route with receipts and revert cases.
+
+API endpoints reserved for the integrating teammate
+----------------------------------------------------
+- GET /api/state: currently returns the empty database-backed state and
+  walletConnected=false.
+- PATCH /api/policy: currently returns 503; implement owner-authorized
+  on-chain policy updates and return confirmed chain state.
+- POST /api/allowlist and PATCH /api/allowlist/{address}: currently return 503;
+  update the contract as owner and persist metadata after confirmation.
+- POST /api/sandbox/execute: currently returns 503; run the real firewall
+  contract flow and record only the verified result.
+- POST /api/agent/prompt: currently returns 503; connect an LLM tool call to
+  the same validated execute path, never a separate bypass.
+- POST /api/transactions/{tx_id}/resolve: currently returns 503; resolve a
+  real on-chain pending transaction as owner.
+- GET /api/export?format=json|csv: exports currently persisted records.
+
+Docker and deployment
+---------------------
+- backend/Dockerfile builds the FastAPI service. Review its non-root runtime,
+  health check, database migration step, secret injection, and persistent
+  storage settings before production use.
+- Local backend: from backend/, create .venv, install requirements.txt, copy
+  .env.example to .env, then run:
+      .venv/bin/uvicorn app.main:app --reload
+- Run tests from the repository root:
+      backend/.venv/bin/python -m pytest
+- CI currently checks Solidity formatting/tests, backend lint/tests, frontend
+  build, and a backend container build. It does not publish an image or deploy
+  to a hosting provider.
+- Choose and configure the registry, hosting platform, RPC provider, domain,
+  TLS, database, backups, monitoring, and rollback procedure before deployment.
+- Keep CHAIN_MODE=unconfigured until the live signer, contract, RPC, and
+  integration tests are complete. Do not set it to live to bypass the current
+  safety guard.
